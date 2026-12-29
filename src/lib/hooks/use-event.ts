@@ -1,14 +1,23 @@
-import { useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 function useEventListener(eventName: string, handler: (e?: any) => void) {
+  const handlerRef = useRef(handler);
+
+  useLayoutEffect(() => {
+    handlerRef.current = handler;
+  });
+
+  // Stay subscribed across renders: handlers are usually new functions each render, and
+  // re-subscribing for each one drops events fired by other effects in the same commit.
   useEffect(() => {
-    window.addEventListener(eventName, handler);
+    const listener = (e: Event) => handlerRef.current(e);
+    window.addEventListener(eventName, listener);
 
     // Remove event listener on cleanup
     return () => {
-      window.removeEventListener(eventName, handler);
+      window.removeEventListener(eventName, listener);
     };
-  }, [eventName, handler]); // Re-run if eventName or handler changes
+  }, [eventName]);
 }
 
 function useEventTrigger(eventName: string) {
